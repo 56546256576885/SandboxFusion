@@ -1,0 +1,49 @@
+[project]
+name = "sandbox-fusion"
+version = "0.1.0"
+channels = ["https://prefix.dev/conda-forge", "pytorch", "nvidia"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.11.*"
+pip = "*"
+# 基础科学计算包 (conda 安装更稳定)
+numpy = "1.26.*"
+pandas = ">=2.2"
+scipy = ">=1.11"
+scikit-learn = ">=1.4"
+matplotlib = ">=3.8"
+# PyTorch + CUDA (通过 pixi 安装，避免 pip 版本的 CUDA 查找问题)
+pytorch = ">=2.1,<2.2"
+pytorch-cuda = "12.*"
+# transformers (与 torch 2.1 兼容)
+transformers = ">=4.40,<4.45"
+tokenizers = ">=0.19,<0.20"
+# Web 框架和服务器依赖
+pydantic = ">=2.4,<2.7"
+fastapi = ">=0.103"
+uvicorn = ">=0.25"
+# 日志和系统工具
+structlog = ">=23.1"
+psutil = ">=5.9"
+# 异步 IO
+aiofiles = ">=23.2"
+aiohttp = ">=3.9"
+tenacity = ">=8.4"
+# 数据库支持
+databases = ">=0.9"
+aiomysql = "*"
+aiosqlite = "*"
+# 系统依赖
+git = "*"
+openssh = "*"
+
+[activation]
+# 让 PyTorch 能找到 CUDA 库
+scripts = ["scripts/activate.sh"]
+
+[tasks]
+# 运行测试
+test = "pytest"
+# 启动服务
+serve = "PYTHONPATH=/home/jovyan/SandboxFusion:$PYTHONPATH uvicorn sandbox.server.server:app --host 0.0.0.0 --port 8000"

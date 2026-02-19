@@ -33,12 +33,30 @@ config = RunConfig.get_instance_sync()
 
 @cache
 def get_python_rt_env(env_name: str):
-    r = subprocess.run(f'bash -c "source {find_conda_root()}/bin/activate {env_name} && which python"',
-                       capture_output=True,
-                       text=True,
-                       check=True,
-                       shell=True)
-    python_path = os.path.dirname(r.stdout)
+    # Try to use pixi environment if available (for local development)
+    pixi_python = os.environ.get('CONDA_PREFIX')
+    if pixi_python and os.path.exists(os.path.join(pixi_python, 'bin', 'python')):
+        python_path = os.path.join(pixi_python, 'bin')
+        original_paths = os.environ.get('PATH', '').split(':')
+        filtered_path = ':'.join([p for p in original_paths if '/envs/sandbox/' not in p])
+        return {'PATH': f'{python_path}:{filtered_path}'}
+
+    # Fall back to conda environment
+    conda_root = find_conda_root()
+    if isinstance(conda_root, str) and 'not found' not in conda_root.lower():
+        r = subprocess.run(f'bash -c "source {conda_root}/bin/activate {env_name} && which python"',
+                           capture_output=True,
+                           text=True,
+                           check=True,
+                           shell=True)
+        python_path = os.path.dirname(r.stdout)
+        original_paths = os.environ.get('PATH', '').split(':')
+        filtered_path = ':'.join([p for p in original_paths if '/envs/sandbox/' not in p])
+        return {'PATH': f'{python_path}:{filtered_path}'}
+
+    # Last resort: use current python
+    import sys
+    python_path = os.path.dirname(sys.executable)
     original_paths = os.environ.get('PATH', '').split(':')
     filtered_path = ':'.join([p for p in original_paths if '/envs/sandbox/' not in p])
     return {'PATH': f'{python_path}:{filtered_path}'}
